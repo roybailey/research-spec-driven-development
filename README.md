@@ -31,6 +31,46 @@ const housing: BudgetAggregate = {
 const housingTotal = getCategoryTotal(housing); // 1890
 ```
 
+## Budget scenario comparison
+
+Use `BudgetPlanner` to compare named budget options. `compare()` returns budget names in input order and one row for every category path in the union of those budgets. Each row has an ordered array of category-name path segments and a totals array aligned with the budget names; missing paths have a total of zero. Rows are sorted lexicographically by path segments.
+
+```ts
+import { BudgetPlanner, type Budget } from './dist/index.js';
+
+const current: Budget = {
+  name: 'Current',
+  categories: [
+    {
+      kind: 'aggregate',
+      name: 'Housing',
+      children: [{ kind: 'leaf', name: 'Rent', amount: 1500 }],
+    },
+  ],
+};
+const move: Budget = {
+  name: 'Move',
+  categories: [
+    {
+      kind: 'aggregate',
+      name: 'Housing',
+      children: [
+        { kind: 'leaf', name: 'Rent', amount: 1900 },
+        { kind: 'leaf', name: 'Utilities', amount: 100 },
+      ],
+    },
+  ],
+};
+
+const comparison = new BudgetPlanner([current, move]).compare();
+// comparison.budgetNames: ['Current', 'Move']
+// comparison.rows includes:
+// { path: ['Housing'], totals: [1500, 2000] }
+// { path: ['Housing', 'Utilities'], totals: [0, 100] }
+```
+
+Category names are matched as path segments, so names containing `/` remain unambiguous. Repeated names are allowed in different branches, but budget names and sibling category names must be unique. `compare()` validates the current budget data on every call and throws `InvalidBudgetPlannerError` when names make an option or category path ambiguous.
+
 ## Budget CRUD and storage
 
 Create a `BudgetManager` with a storage adapter. Budget names are unique identifiers; creating a duplicate throws `DuplicateBudgetError`. `read` returns `undefined` for an unknown name, while `update` and `delete` return `false`. Updating replaces the category list without changing the budget name.
