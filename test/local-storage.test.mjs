@@ -27,7 +27,7 @@ class MemoryStorage {
 function makeBudget(name, amount) {
   return {
     name,
-    categories: [{ kind: 'leaf', name: 'Essentials', amount, frequency: 'monthly' }],
+    categories: [{ kind: 'leaf', name: 'Essentials', amount, frequency: 'monthly', tags: [] }],
   };
 }
 
@@ -69,11 +69,37 @@ test('reads legacy leaves as monthly amounts without rewriting stored data', () 
   const budget = adapter.get('Legacy');
 
   assert.equal(budget.categories[0].children[0].frequency, AmountFrequency.Monthly);
+  assert.deepEqual(budget.categories[0].tags, []);
+  assert.deepEqual(budget.categories[0].children[0].tags, []);
   assert.equal(
     getCategoryTotal(budget.categories[0], AmountFrequency.Yearly),
     14400,
   );
   assert.equal(storage.getItem(key), serializedLegacyBudget);
+});
+
+test('preserves stored category tags and defaults omitted tags recursively', () => {
+  const storage = new MemoryStorage();
+  storage.setItem('budget-management:Tagged', JSON.stringify({
+    name: 'Tagged',
+    categories: [
+      {
+        kind: 'aggregate',
+        name: 'Housing',
+        tags: ['needs'],
+        children: [
+          { kind: 'leaf', name: 'Rent', amount: 1200, tags: ['fixed'] },
+          { kind: 'leaf', name: 'Utilities', amount: 100 },
+        ],
+      },
+    ],
+  }));
+
+  const budget = new LocalStorageBudgetStorage(storage).get('Tagged');
+
+  assert.deepEqual(budget.categories[0].tags, ['needs']);
+  assert.deepEqual(budget.categories[0].children[0].tags, ['fixed']);
+  assert.deepEqual(budget.categories[0].children[1].tags, []);
 });
 
 test('rejects unsupported frequencies in stored leaves', () => {

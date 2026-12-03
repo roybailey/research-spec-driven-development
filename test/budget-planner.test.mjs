@@ -12,6 +12,7 @@ test('comparison includes amount-bearing leaf totals', () => {
 
   assert.deepEqual(planner.compare(), {
     budgetNames: ['Monthly'],
+    tagTotals: [],
     rows: [{
       path: ['Food'],
       monthlyTotals: [500],
@@ -19,6 +20,52 @@ test('comparison includes amount-bearing leaf totals', () => {
       categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
     }],
   });
+});
+
+test('comparison returns normalized branch-aware tag totals aligned with budget order', () => {
+  const categories = [
+    {
+      kind: 'aggregate',
+      name: 'Housing',
+      tags: ['core', 'core', 'needs'],
+      children: [
+        { kind: 'leaf', name: 'Rent', amount: 1000, frequency: 'monthly', tags: ['core', 'fixed'] },
+        { kind: 'leaf', name: 'Insurance', amount: 1200, frequency: 'yearly', tags: ['annual', 'core'] },
+      ],
+    },
+    {
+      kind: 'aggregate',
+      name: 'Transport',
+      tags: ['core'],
+      children: [
+        { kind: 'leaf', name: 'Transit', amount: 50, frequency: 'monthly', tags: ['core'] },
+      ],
+    },
+  ];
+  const planner = new BudgetPlanner([
+    { name: 'Mixed tags', categories },
+    {
+      name: 'No tags',
+      categories: [{ kind: 'leaf', name: 'Food', amount: 300, frequency: 'monthly' }],
+    },
+  ]);
+
+  const comparison = planner.compare();
+
+  assert.deepEqual(comparison.budgetNames, ['Mixed tags', 'No tags']);
+  assert.deepEqual(comparison.tagTotals, [
+    { tag: 'annual', monthlyTotals: [100, 0], yearlyTotals: [1200, 0] },
+    { tag: 'core', monthlyTotals: [1150, 0], yearlyTotals: [13800, 0] },
+    { tag: 'fixed', monthlyTotals: [1000, 0], yearlyTotals: [12000, 0] },
+    { tag: 'needs', monthlyTotals: [1100, 0], yearlyTotals: [13200, 0] },
+  ]);
+  assert.deepEqual(comparison.rows[0], {
+    path: ['Food'],
+    monthlyTotals: [0, 300],
+    yearlyTotals: [0, 3600],
+    categoryMetadata: [{ kind: 'missing' }, { kind: 'leaf', frequency: 'monthly' }],
+  });
+  assert.deepEqual(categories[0].tags, ['core', 'core', 'needs']);
 });
 
 test('comparison includes both periods and per-budget category metadata', () => {
@@ -95,6 +142,7 @@ test('comparison records category totals through four nested levels', () => {
 
   assert.deepEqual(planner.compare(), {
     budgetNames: ['Monthly'],
+    tagTotals: [],
     rows: [
       {
         path: ['Housing'],
@@ -155,6 +203,7 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
 
   assert.deepEqual(planner.compare(), {
     budgetNames: ['Move', 'Current'],
+    tagTotals: [],
     rows: [
       {
         path: ['Food'],

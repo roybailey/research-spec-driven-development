@@ -118,7 +118,11 @@ function normalizeStoredCategory(
     const frequency = (category as { frequency?: unknown }).frequency;
 
     if (frequency === undefined) {
-      return { ...category, frequency: AmountFrequency.Monthly };
+      return {
+        ...category,
+        frequency: AmountFrequency.Monthly,
+        tags: category.tags ?? [],
+      };
     }
 
     if (frequency !== AmountFrequency.Monthly && frequency !== AmountFrequency.Yearly) {
@@ -127,11 +131,12 @@ function normalizeStoredCategory(
       );
     }
 
-    return category;
+    return { ...category, tags: category.tags ?? [] };
   }
 
   return {
     ...category,
+    tags: category.tags ?? [],
     children: category.children.map((child) =>
       normalizeStoredCategory(child, budgetName),
     ),

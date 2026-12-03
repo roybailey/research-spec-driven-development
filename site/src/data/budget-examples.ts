@@ -16,15 +16,16 @@ export const initialBudgetExample: BudgetExample = {
         {
           kind: 'aggregate',
           name: 'Housing',
+          tags: ['house'],
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 1600, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Rent', amount: 1600, frequency: AmountFrequency.Monthly, tags: ['house'] },
             {
               kind: 'aggregate',
               name: 'Utilities',
               children: [
                 { kind: 'leaf', name: 'Electricity', amount: 120, frequency: AmountFrequency.Monthly },
                 { kind: 'leaf', name: 'Water', amount: 40, frequency: AmountFrequency.Monthly },
-                { kind: 'leaf', name: 'Internet', amount: 780, frequency: AmountFrequency.Yearly },
+                { kind: 'leaf', name: 'Internet', amount: 780, frequency: AmountFrequency.Yearly, tags: ['entertainment'] },
               ],
             },
           ],
@@ -34,7 +35,7 @@ export const initialBudgetExample: BudgetExample = {
           name: 'Food',
           children: [
             { kind: 'leaf', name: 'Groceries', amount: 420, frequency: AmountFrequency.Monthly },
-            { kind: 'leaf', name: 'Dining out', amount: 130, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Dining out', amount: 130, frequency: AmountFrequency.Monthly, tags: ['entertainment'] },
           ],
         },
         { kind: 'leaf', name: 'Transport', amount: 120, frequency: AmountFrequency.Monthly },
@@ -46,8 +47,9 @@ export const initialBudgetExample: BudgetExample = {
         {
           kind: 'aggregate',
           name: 'Housing',
+          tags: ['house'],
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 1450, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Rent', amount: 1450, frequency: AmountFrequency.Monthly, tags: ['house'] },
             {
               kind: 'aggregate',
               name: 'Utilities',
@@ -63,7 +65,7 @@ export const initialBudgetExample: BudgetExample = {
           name: 'Food',
           children: [
             { kind: 'leaf', name: 'Groceries', amount: 380, frequency: AmountFrequency.Monthly },
-            { kind: 'leaf', name: 'Dining out', amount: 90, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Dining out', amount: 90, frequency: AmountFrequency.Monthly, tags: ['entertainment'] },
           ],
         },
         { kind: 'leaf', name: 'Transport', amount: 80, frequency: AmountFrequency.Monthly },
@@ -75,15 +77,16 @@ export const initialBudgetExample: BudgetExample = {
         {
           kind: 'aggregate',
           name: 'Housing',
+          tags: ['house'],
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 2100, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Rent', amount: 2100, frequency: AmountFrequency.Monthly, tags: ['house'] },
             {
               kind: 'aggregate',
               name: 'Utilities',
               children: [
                 { kind: 'leaf', name: 'Electricity', amount: 130, frequency: AmountFrequency.Monthly },
                 { kind: 'leaf', name: 'Water', amount: 50, frequency: AmountFrequency.Monthly },
-                { kind: 'leaf', name: 'Internet', amount: 80, frequency: AmountFrequency.Monthly },
+                { kind: 'leaf', name: 'Internet', amount: 80, frequency: AmountFrequency.Monthly, tags: ['entertainment'] },
               ],
             },
           ],
@@ -93,7 +96,7 @@ export const initialBudgetExample: BudgetExample = {
           name: 'Food',
           children: [
             { kind: 'leaf', name: 'Groceries', amount: 500, frequency: AmountFrequency.Monthly },
-            { kind: 'leaf', name: 'Dining out', amount: 160, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Dining out', amount: 160, frequency: AmountFrequency.Monthly, tags: ['entertainment'] },
           ],
         },
         { kind: 'leaf', name: 'Transport', amount: 110, frequency: AmountFrequency.Monthly },

@@ -9,7 +9,8 @@
     "build": "tsc",
     "test": "npm run build && node --test",
     "site:dev": "npm run build && astro dev --root site",
-    "site:build": "npm run build && astro build --root site"
+    "site:build": "npm run build && astro build --root site",
+    "site:validate": "npm run site:build && node --test site/validate-render.mjs"
   },
   "devDependencies": {
     "@astrojs/react": "^4.4.2",

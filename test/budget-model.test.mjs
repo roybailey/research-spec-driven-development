@@ -8,6 +8,26 @@ test('amount-bearing leaves return their amount', () => {
   assert.equal(getCategoryTotal(rent), 1250);
 });
 
+test('category tags do not change normalized leaf or aggregate totals', () => {
+  const taggedAggregate = {
+    kind: 'aggregate',
+    name: 'Housing',
+    tags: ['needs'],
+    children: [
+      {
+        kind: 'leaf',
+        name: 'Rent',
+        amount: 1250,
+        frequency: AmountFrequency.Monthly,
+        tags: ['fixed'],
+      },
+    ],
+  };
+
+  assert.equal(getCategoryTotal(taggedAggregate), 1250);
+  assert.equal(getCategoryTotal(taggedAggregate, AmountFrequency.Yearly), 15000);
+});
+
 test('category totals normalize monthly and yearly leaf amounts without rounding', () => {
   const monthly = { kind: 'leaf', name: 'Monthly', amount: 100, frequency: AmountFrequency.Monthly };
   const yearly = { kind: 'leaf', name: 'Yearly', amount: 100, frequency: AmountFrequency.Yearly };

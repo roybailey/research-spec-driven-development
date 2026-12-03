@@ -8,6 +8,7 @@ export interface BudgetLeaf {
   name: string;
   amount: number;
   frequency: AmountFrequency;
+  tags?: string[];
   children?: never;
 }
 
@@ -15,6 +16,7 @@ export interface BudgetAggregate {
   kind: 'aggregate';
   name: string;
   children: BudgetCategory[];
+  tags?: string[];
   amount?: never;
 }
 

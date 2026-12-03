@@ -5,6 +5,7 @@ export type {
   BudgetComparison,
   BudgetComparisonCategoryMetadata,
   BudgetComparisonRow,
+  BudgetComparisonTagTotals,
 } from './budget-planner.js';
 export {
   BudgetManager,

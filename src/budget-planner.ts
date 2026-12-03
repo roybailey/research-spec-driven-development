@@ -17,9 +17,16 @@ export interface BudgetComparisonRow {
   categoryMetadata: readonly BudgetComparisonCategoryMetadata[];
 }
 
+export interface BudgetComparisonTagTotals {
+  tag: string;
+  monthlyTotals: readonly number[];
+  yearlyTotals: readonly number[];
+}
+
 export interface BudgetComparison {
   budgetNames: readonly string[];
   rows: readonly BudgetComparisonRow[];
+  tagTotals: readonly BudgetComparisonTagTotals[];
 }
 
 interface CategoryTotal {
@@ -32,6 +39,11 @@ interface CategoryTotal {
 interface PeriodTotals {
   monthlyTotal: number;
   yearlyTotal: number;
+}
+
+interface BudgetTotals {
+  categoryTotals: Map<string, CategoryTotal>;
+  tagTotals: Map<string, PeriodTotals>;
 }
 
 export class InvalidBudgetPlannerError extends Error {
@@ -51,15 +63,22 @@ export class BudgetPlanner {
   compare(): BudgetComparison {
     validateBudgets(this.budgets);
 
-    const budgetTotals = this.budgets.map((budget) => {
-      const totals = new Map<string, CategoryTotal>();
-      collectCategoryTotals(budget.categories, [], totals);
-      return totals;
+    const budgetTotals: BudgetTotals[] = this.budgets.map((budget) => {
+      const categoryTotals = new Map<string, CategoryTotal>();
+      const tagTotals = new Map<string, PeriodTotals>();
+      collectCategoryTotals(
+        budget.categories,
+        [],
+        categoryTotals,
+        new Set(),
+        tagTotals,
+      );
+      return { categoryTotals, tagTotals };
     });
     const paths = new Map<string, string[]>();
 
-    for (const totals of budgetTotals) {
-      for (const [key, categoryTotal] of totals) {
+    for (const { categoryTotals } of budgetTotals) {
+      for (const [key, categoryTotal] of categoryTotals) {
         paths.set(key, categoryTotal.path);
       }
     }
@@ -68,16 +87,40 @@ export class BudgetPlanner {
       .sort(([, left], [, right]) => compareCategoryPaths(left, right))
       .map(([key, path]) => ({
         path: [...path],
-        monthlyTotals: budgetTotals.map((totals) => totals.get(key)?.monthlyTotal ?? 0),
-        yearlyTotals: budgetTotals.map((totals) => totals.get(key)?.yearlyTotal ?? 0),
+        monthlyTotals: budgetTotals.map(({ categoryTotals }) =>
+          categoryTotals.get(key)?.monthlyTotal ?? 0,
+        ),
+        yearlyTotals: budgetTotals.map(({ categoryTotals }) =>
+          categoryTotals.get(key)?.yearlyTotal ?? 0,
+        ),
         categoryMetadata: budgetTotals.map((totals): BudgetComparisonCategoryMetadata =>
-          totals.get(key)?.categoryMetadata ?? { kind: 'missing' },
+          totals.categoryTotals.get(key)?.categoryMetadata ?? { kind: 'missing' },
+        ),
+      }));
+    const tagNames = new Set<string>();
+
+    for (const { tagTotals } of budgetTotals) {
+      for (const tag of tagTotals.keys()) {
+        tagNames.add(tag);
+      }
+    }
+
+    const tagTotals = [...tagNames]
+      .sort(compareTagNames)
+      .map((tag) => ({
+        tag,
+        monthlyTotals: budgetTotals.map(({ tagTotals: totals }) =>
+          totals.get(tag)?.monthlyTotal ?? 0,
+        ),
+        yearlyTotals: budgetTotals.map(({ tagTotals: totals }) =>
+          totals.get(tag)?.yearlyTotal ?? 0,
         ),
       }));
 
     return {
       budgetNames: this.budgets.map((budget) => budget.name),
       rows,
+      tagTotals,
     };
   }
 }
@@ -125,12 +168,21 @@ function collectCategoryTotals(
   categories: readonly BudgetCategory[],
   parentPath: readonly string[],
   totals: Map<string, CategoryTotal>,
+  ancestorTags: ReadonlySet<string>,
+  tagTotals: Map<string, PeriodTotals>,
 ): PeriodTotals {
   let monthlyTotal = 0;
   let yearlyTotal = 0;
 
   for (const category of categories) {
     const path = [...parentPath, category.name];
+    const categoryTags = new Set(category.tags ?? []);
+    const descendantTags = new Set(ancestorTags);
+
+    for (const tag of categoryTags) {
+      descendantTags.add(tag);
+    }
+
     let categoryMonthlyTotal: number;
     let categoryYearlyTotal: number;
     let categoryMetadata: BudgetComparisonCategoryMetadata;
@@ -140,7 +192,13 @@ function collectCategoryTotals(
       categoryYearlyTotal = getCategoryTotal(category, AmountFrequency.Yearly);
       categoryMetadata = { kind: 'leaf', frequency: category.frequency };
     } else {
-      const aggregateTotals = collectCategoryTotals(category.children, path, totals);
+      const aggregateTotals = collectCategoryTotals(
+        category.children,
+        path,
+        totals,
+        descendantTags,
+        tagTotals,
+      );
       categoryMonthlyTotal = aggregateTotals.monthlyTotal;
       categoryYearlyTotal = aggregateTotals.yearlyTotal;
       categoryMetadata = { kind: 'aggregate' };
@@ -152,6 +210,19 @@ function collectCategoryTotals(
       yearlyTotal: categoryYearlyTotal,
       categoryMetadata,
     });
+
+    for (const tag of categoryTags) {
+      if (ancestorTags.has(tag)) {
+        continue;
+      }
+
+      const currentTotals = tagTotals.get(tag) ?? { monthlyTotal: 0, yearlyTotal: 0 };
+      tagTotals.set(tag, {
+        monthlyTotal: currentTotals.monthlyTotal + categoryMonthlyTotal,
+        yearlyTotal: currentTotals.yearlyTotal + categoryYearlyTotal,
+      });
+    }
+
     monthlyTotal += categoryMonthlyTotal;
     yearlyTotal += categoryYearlyTotal;
   }
@@ -172,4 +243,15 @@ function compareCategoryPaths(left: readonly string[], right: readonly string[])
   }
 
   return left.length - right.length;
+}
+
+function compareTagNames(left: string, right: string): number {
+  if (left < right) {
+    return -1;
+  }
+  if (left > right) {
+    return 1;
+  }
+
+  return 0;
 }

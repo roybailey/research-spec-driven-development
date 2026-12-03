@@ -87,6 +87,8 @@ const comparison = new BudgetPlanner([current, move]).compare();
 
 Category names are matched as path segments, so names containing `/` remain unambiguous. Repeated names are allowed in different branches, but budget names and sibling category names must be unique. `compare()` validates the current budget data on every call and throws `InvalidBudgetPlannerError` when names make an option or category path ambiguous. The static showcase compares each budget’s monthly values to the first budget’s monthly values and yearly values to the first budget’s yearly values.
 
+Leaves and aggregates may include optional tag arrays, such as `tags: ['housing']`. The comparison's `tagTotals` is sorted by tag name and provides monthly and yearly total arrays aligned with `budgetNames`. Within a category branch, the highest category carrying a tag contributes its full normalized total; repeats on descendants are ignored, while the same tag on separate branches contributes once per branch. Budgets without a tag receive zero totals. Local-storage reads normalize omitted tags to empty arrays in memory without rewriting saved data.
+
 ## Budget CRUD and storage
 
 Create a `BudgetManager` with a storage adapter. Budget names are unique identifiers; creating a duplicate throws `DuplicateBudgetError`. `read` returns `undefined` for an unknown name, while `update` and `delete` return `false`. Updating replaces the category list without changing the budget name.
@@ -146,11 +148,12 @@ The Astro site in `site/` demonstrates a planner comparison using a React table 
 ```sh
 npm run site:dev
 npm run site:build
+npm run site:validate
 ```
 
-Both scripts build the TypeScript package first so the site can reuse the public API from `dist/index.js`. The production site is written to `site/dist/`.
+The site scripts build the TypeScript package first so the site can reuse the public API from `dist/index.js`. The production site is written to `site/dist/`; `site:validate` also checks the generated comparison and tag legend.
 
-The initial three-budget example is editable in `site/src/data/budget-examples.ts` as a typed `BudgetExample`. Each leaf stores one amount and an `AmountFrequency.Monthly` or `AmountFrequency.Yearly` value; the planner derives the other period. To add or change a template, edit this data file. To add another static page, export another example from that file, then create an explicit Astro page under `site/src/pages/` that compares its budgets and passes the result to the shared page component:
+The initial three-budget example is editable in `site/src/data/budget-examples.ts` as a typed `BudgetExample`. Each leaf stores one amount and an `AmountFrequency.Monthly` or `AmountFrequency.Yearly` value; the planner derives the other period. Optional tags on leaves and aggregates are summarized in the static tag legend. To add or change a template, edit this data file. To add another static page, export another example from that file, then create an explicit Astro page under `site/src/pages/` that compares its budgets and passes the result to the shared page component:
 
 ```astro
 ---
