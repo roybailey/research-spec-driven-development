@@ -1,9 +1,20 @@
-import type { BudgetCategory } from './budget-model.js';
+import {
+  AmountFrequency,
+  getCategoryTotal,
+  type BudgetCategory,
+} from './budget-model.js';
 import type { Budget } from './budget-store.js';
+
+export type BudgetComparisonCategoryMetadata =
+  | { kind: 'leaf'; frequency: AmountFrequency }
+  | { kind: 'aggregate' }
+  | { kind: 'missing' };
 
 export interface BudgetComparisonRow {
   path: readonly string[];
-  totals: readonly number[];
+  monthlyTotals: readonly number[];
+  yearlyTotals: readonly number[];
+  categoryMetadata: readonly BudgetComparisonCategoryMetadata[];
 }
 
 export interface BudgetComparison {
@@ -13,7 +24,14 @@ export interface BudgetComparison {
 
 interface CategoryTotal {
   path: string[];
-  total: number;
+  monthlyTotal: number;
+  yearlyTotal: number;
+  categoryMetadata: BudgetComparisonCategoryMetadata;
+}
+
+interface PeriodTotals {
+  monthlyTotal: number;
+  yearlyTotal: number;
 }
 
 export class InvalidBudgetPlannerError extends Error {
@@ -50,7 +68,11 @@ export class BudgetPlanner {
       .sort(([, left], [, right]) => compareCategoryPaths(left, right))
       .map(([key, path]) => ({
         path: [...path],
-        totals: budgetTotals.map((totals) => totals.get(key)?.total ?? 0),
+        monthlyTotals: budgetTotals.map((totals) => totals.get(key)?.monthlyTotal ?? 0),
+        yearlyTotals: budgetTotals.map((totals) => totals.get(key)?.yearlyTotal ?? 0),
+        categoryMetadata: budgetTotals.map((totals): BudgetComparisonCategoryMetadata =>
+          totals.get(key)?.categoryMetadata ?? { kind: 'missing' },
+        ),
       }));
 
     return {
@@ -103,20 +125,38 @@ function collectCategoryTotals(
   categories: readonly BudgetCategory[],
   parentPath: readonly string[],
   totals: Map<string, CategoryTotal>,
-): number {
-  let total = 0;
+): PeriodTotals {
+  let monthlyTotal = 0;
+  let yearlyTotal = 0;
 
   for (const category of categories) {
     const path = [...parentPath, category.name];
-    const categoryTotal = category.kind === 'leaf'
-      ? category.amount
-      : collectCategoryTotals(category.children, path, totals);
+    let categoryMonthlyTotal: number;
+    let categoryYearlyTotal: number;
+    let categoryMetadata: BudgetComparisonCategoryMetadata;
 
-    totals.set(JSON.stringify(path), { path, total: categoryTotal });
-    total += categoryTotal;
+    if (category.kind === 'leaf') {
+      categoryMonthlyTotal = getCategoryTotal(category, AmountFrequency.Monthly);
+      categoryYearlyTotal = getCategoryTotal(category, AmountFrequency.Yearly);
+      categoryMetadata = { kind: 'leaf', frequency: category.frequency };
+    } else {
+      const aggregateTotals = collectCategoryTotals(category.children, path, totals);
+      categoryMonthlyTotal = aggregateTotals.monthlyTotal;
+      categoryYearlyTotal = aggregateTotals.yearlyTotal;
+      categoryMetadata = { kind: 'aggregate' };
+    }
+
+    totals.set(JSON.stringify(path), {
+      path,
+      monthlyTotal: categoryMonthlyTotal,
+      yearlyTotal: categoryYearlyTotal,
+      categoryMetadata,
+    });
+    monthlyTotal += categoryMonthlyTotal;
+    yearlyTotal += categoryYearlyTotal;
   }
 
-  return total;
+  return { monthlyTotal, yearlyTotal };
 }
 
 function compareCategoryPaths(left: readonly string[], right: readonly string[]): number {

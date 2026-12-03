@@ -6,13 +6,62 @@ test('comparison includes amount-bearing leaf totals', () => {
   const planner = new BudgetPlanner([
     {
       name: 'Monthly',
-      categories: [{ kind: 'leaf', name: 'Food', amount: 500 }],
+      categories: [{ kind: 'leaf', name: 'Food', amount: 500, frequency: 'monthly' }],
     },
   ]);
 
   assert.deepEqual(planner.compare(), {
     budgetNames: ['Monthly'],
-    rows: [{ path: ['Food'], totals: [500] }],
+    rows: [{
+      path: ['Food'],
+      monthlyTotals: [500],
+      yearlyTotals: [6000],
+      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+    }],
+  });
+});
+
+test('comparison includes both periods and per-budget category metadata', () => {
+  const planner = new BudgetPlanner([
+    {
+      name: 'Mixed',
+      categories: [
+        {
+          kind: 'aggregate',
+          name: 'Housing',
+          children: [
+            { kind: 'leaf', name: 'Monthly', amount: 100, frequency: 'monthly' },
+            { kind: 'leaf', name: 'Yearly', amount: 1200, frequency: 'yearly' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'Yearly housing',
+      categories: [
+        { kind: 'leaf', name: 'Housing', amount: 1800, frequency: 'yearly' },
+      ],
+    },
+  ]);
+
+  assert.deepEqual(planner.compare().rows[0], {
+    path: ['Housing'],
+    monthlyTotals: [200, 150],
+    yearlyTotals: [2400, 1800],
+    categoryMetadata: [
+      { kind: 'aggregate' },
+      { kind: 'leaf', frequency: 'yearly' },
+    ],
+  });
+
+  assert.deepEqual(planner.compare().rows[1], {
+    path: ['Housing', 'Monthly'],
+    monthlyTotals: [100, 0],
+    yearlyTotals: [1200, 0],
+    categoryMetadata: [
+      { kind: 'leaf', frequency: 'monthly' },
+      { kind: 'missing' },
+    ],
   });
 });
 
@@ -33,7 +82,7 @@ test('comparison records category totals through four nested levels', () => {
                   kind: 'aggregate',
                   name: 'Electricity',
                   children: [
-                    { kind: 'leaf', name: 'Grid fee', amount: 75 },
+                    { kind: 'leaf', name: 'Grid fee', amount: 75, frequency: 'monthly' },
                   ],
                 },
               ],
@@ -47,12 +96,29 @@ test('comparison records category totals through four nested levels', () => {
   assert.deepEqual(planner.compare(), {
     budgetNames: ['Monthly'],
     rows: [
-      { path: ['Housing'], totals: [75] },
-      { path: ['Housing', 'Utilities'], totals: [75] },
-      { path: ['Housing', 'Utilities', 'Electricity'], totals: [75] },
+      {
+        path: ['Housing'],
+        monthlyTotals: [75],
+        yearlyTotals: [900],
+        categoryMetadata: [{ kind: 'aggregate' }],
+      },
+      {
+        path: ['Housing', 'Utilities'],
+        monthlyTotals: [75],
+        yearlyTotals: [900],
+        categoryMetadata: [{ kind: 'aggregate' }],
+      },
+      {
+        path: ['Housing', 'Utilities', 'Electricity'],
+        monthlyTotals: [75],
+        yearlyTotals: [900],
+        categoryMetadata: [{ kind: 'aggregate' }],
+      },
       {
         path: ['Housing', 'Utilities', 'Electricity', 'Grid fee'],
-        totals: [75],
+        monthlyTotals: [75],
+        yearlyTotals: [900],
+        categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
       },
     ],
   });
@@ -63,13 +129,13 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
     {
       name: 'Move',
       categories: [
-        { kind: 'leaf', name: 'Food', amount: 400 },
+        { kind: 'leaf', name: 'Food', amount: 400, frequency: 'monthly' },
         {
           kind: 'aggregate',
           name: 'Housing',
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 2000 },
-            { kind: 'leaf', name: 'Utilities', amount: 100 },
+            { kind: 'leaf', name: 'Rent', amount: 2000, frequency: 'monthly' },
+            { kind: 'leaf', name: 'Utilities', amount: 100, frequency: 'monthly' },
           ],
         },
       ],
@@ -80,9 +146,9 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
         {
           kind: 'aggregate',
           name: 'Housing',
-          children: [{ kind: 'leaf', name: 'Rent', amount: 1500 }],
+          children: [{ kind: 'leaf', name: 'Rent', amount: 1500, frequency: 'monthly' }],
         },
-        { kind: 'leaf', name: 'Transport', amount: 80 },
+        { kind: 'leaf', name: 'Transport', amount: 80, frequency: 'monthly' },
       ],
     },
   ]);
@@ -90,11 +156,48 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
   assert.deepEqual(planner.compare(), {
     budgetNames: ['Move', 'Current'],
     rows: [
-      { path: ['Food'], totals: [400, 0] },
-      { path: ['Housing'], totals: [2100, 1500] },
-      { path: ['Housing', 'Rent'], totals: [2000, 1500] },
-      { path: ['Housing', 'Utilities'], totals: [100, 0] },
-      { path: ['Transport'], totals: [0, 80] },
+      {
+        path: ['Food'],
+        monthlyTotals: [400, 0],
+        yearlyTotals: [4800, 0],
+        categoryMetadata: [
+          { kind: 'leaf', frequency: 'monthly' },
+          { kind: 'missing' },
+        ],
+      },
+      {
+        path: ['Housing'],
+        monthlyTotals: [2100, 1500],
+        yearlyTotals: [25200, 18000],
+        categoryMetadata: [{ kind: 'aggregate' }, { kind: 'aggregate' }],
+      },
+      {
+        path: ['Housing', 'Rent'],
+        monthlyTotals: [2000, 1500],
+        yearlyTotals: [24000, 18000],
+        categoryMetadata: [
+          { kind: 'leaf', frequency: 'monthly' },
+          { kind: 'leaf', frequency: 'monthly' },
+        ],
+      },
+      {
+        path: ['Housing', 'Utilities'],
+        monthlyTotals: [100, 0],
+        yearlyTotals: [1200, 0],
+        categoryMetadata: [
+          { kind: 'leaf', frequency: 'monthly' },
+          { kind: 'missing' },
+        ],
+      },
+      {
+        path: ['Transport'],
+        monthlyTotals: [0, 80],
+        yearlyTotals: [0, 960],
+        categoryMetadata: [
+          { kind: 'missing' },
+          { kind: 'leaf', frequency: 'monthly' },
+        ],
+      },
     ],
   });
 });
@@ -107,22 +210,42 @@ test('comparison keeps same-named categories in separate branches distinct', () 
         {
           kind: 'aggregate',
           name: 'Home',
-          children: [{ kind: 'leaf', name: 'Rent', amount: 1500 }],
+          children: [{ kind: 'leaf', name: 'Rent', amount: 1500, frequency: 'monthly' }],
         },
         {
           kind: 'aggregate',
           name: 'Car',
-          children: [{ kind: 'leaf', name: 'Rent', amount: 250 }],
+          children: [{ kind: 'leaf', name: 'Rent', amount: 250, frequency: 'monthly' }],
         },
       ],
     },
   ]);
 
   assert.deepEqual(planner.compare().rows, [
-    { path: ['Car'], totals: [250] },
-    { path: ['Car', 'Rent'], totals: [250] },
-    { path: ['Home'], totals: [1500] },
-    { path: ['Home', 'Rent'], totals: [1500] },
+    {
+      path: ['Car'],
+      monthlyTotals: [250],
+      yearlyTotals: [3000],
+      categoryMetadata: [{ kind: 'aggregate' }],
+    },
+    {
+      path: ['Car', 'Rent'],
+      monthlyTotals: [250],
+      yearlyTotals: [3000],
+      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+    },
+    {
+      path: ['Home'],
+      monthlyTotals: [1500],
+      yearlyTotals: [18000],
+      categoryMetadata: [{ kind: 'aggregate' }],
+    },
+    {
+      path: ['Home', 'Rent'],
+      monthlyTotals: [1500],
+      yearlyTotals: [18000],
+      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+    },
   ]);
 });
 
@@ -134,22 +257,42 @@ test('comparison preserves separator characters inside structured path segments'
         {
           kind: 'aggregate',
           name: 'A/B',
-          children: [{ kind: 'leaf', name: 'C', amount: 1 }],
+          children: [{ kind: 'leaf', name: 'C', amount: 1, frequency: 'monthly' }],
         },
         {
           kind: 'aggregate',
           name: 'A',
-          children: [{ kind: 'leaf', name: 'B/C', amount: 2 }],
+          children: [{ kind: 'leaf', name: 'B/C', amount: 2, frequency: 'monthly' }],
         },
       ],
     },
   ]);
 
   assert.deepEqual(planner.compare().rows, [
-    { path: ['A'], totals: [2] },
-    { path: ['A', 'B/C'], totals: [2] },
-    { path: ['A/B'], totals: [1] },
-    { path: ['A/B', 'C'], totals: [1] },
+    {
+      path: ['A'],
+      monthlyTotals: [2],
+      yearlyTotals: [24],
+      categoryMetadata: [{ kind: 'aggregate' }],
+    },
+    {
+      path: ['A', 'B/C'],
+      monthlyTotals: [2],
+      yearlyTotals: [24],
+      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+    },
+    {
+      path: ['A/B'],
+      monthlyTotals: [1],
+      yearlyTotals: [12],
+      categoryMetadata: [{ kind: 'aggregate' }],
+    },
+    {
+      path: ['A/B', 'C'],
+      monthlyTotals: [1],
+      yearlyTotals: [12],
+      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+    },
   ]);
 });
 
@@ -173,8 +316,8 @@ test('comparison rejects duplicate sibling category names with their path', () =
           kind: 'aggregate',
           name: 'Housing',
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 1500 },
-            { kind: 'leaf', name: 'Rent', amount: 2000 },
+            { kind: 'leaf', name: 'Rent', amount: 1500, frequency: 'monthly' },
+            { kind: 'leaf', name: 'Rent', amount: 2000, frequency: 'monthly' },
           ],
         },
       ],
@@ -191,13 +334,13 @@ test('comparison detects ambiguous category names added after construction', () 
   const housing = {
     kind: 'aggregate',
     name: 'Housing',
-    children: [{ kind: 'leaf', name: 'Rent', amount: 1500 }],
+    children: [{ kind: 'leaf', name: 'Rent', amount: 1500, frequency: 'monthly' }],
   };
   const planner = new BudgetPlanner([
     { name: 'Monthly', categories: [housing] },
   ]);
 
-  housing.children.push({ kind: 'leaf', name: 'Rent', amount: 2000 });
+  housing.children.push({ kind: 'leaf', name: 'Rent', amount: 2000, frequency: 'monthly' });
 
   assert.throws(() => planner.compare(), {
     name: 'InvalidBudgetPlannerError',

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  AmountFrequency,
   BudgetManager,
   DuplicateBudgetError,
+  getCategoryTotal,
   LocalStorageBudgetStorage,
 } from '../dist/index.js';
 
@@ -25,7 +27,7 @@ class MemoryStorage {
 function makeBudget(name, amount) {
   return {
     name,
-    categories: [{ kind: 'leaf', name: 'Essentials', amount }],
+    categories: [{ kind: 'leaf', name: 'Essentials', amount, frequency: 'monthly' }],
   };
 }
 
@@ -47,6 +49,47 @@ test('persists namespaced budgets across adapter instances', () => {
   );
 });
 
+test('reads legacy leaves as monthly amounts without rewriting stored data', () => {
+  const storage = new MemoryStorage();
+  const legacyBudget = {
+    name: 'Legacy',
+    categories: [
+      {
+        kind: 'aggregate',
+        name: 'Housing',
+        children: [{ kind: 'leaf', name: 'Rent', amount: 1200 }],
+      },
+    ],
+  };
+  const key = 'budget-management:Legacy';
+  const serializedLegacyBudget = JSON.stringify(legacyBudget);
+  storage.setItem(key, serializedLegacyBudget);
+  const adapter = new LocalStorageBudgetStorage(storage);
+
+  const budget = adapter.get('Legacy');
+
+  assert.equal(budget.categories[0].children[0].frequency, AmountFrequency.Monthly);
+  assert.equal(
+    getCategoryTotal(budget.categories[0], AmountFrequency.Yearly),
+    14400,
+  );
+  assert.equal(storage.getItem(key), serializedLegacyBudget);
+});
+
+test('rejects unsupported frequencies in stored leaves', () => {
+  const storage = new MemoryStorage();
+  storage.setItem('budget-management:Unsupported', JSON.stringify({
+    name: 'Unsupported',
+    categories: [{ kind: 'leaf', name: 'Rent', amount: 1200, frequency: 'weekly' }],
+  }));
+  const adapter = new LocalStorageBudgetStorage(storage);
+
+  assert.throws(
+    () => adapter.get('Unsupported'),
+    { name: 'TypeError', message: /unsupported amount frequency "weekly"/i },
+  );
+});
+
 test('provides CRUD behavior matching the in-memory adapter', () => {
   const manager = new BudgetManager(new LocalStorageBudgetStorage(new MemoryStorage()));
   manager.create(makeBudget('Household', 2000));
@@ -57,7 +100,7 @@ test('provides CRUD behavior matching the in-memory adapter', () => {
   );
   assert.equal(
     manager.update('Household', [
-      { kind: 'leaf', name: 'Essentials', amount: 2400 },
+      { kind: 'leaf', name: 'Essentials', amount: 2400, frequency: 'monthly' },
     ]),
     true,
   );

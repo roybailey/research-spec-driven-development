@@ -8,35 +8,38 @@
 
 ## Budget data model
 
-This TypeScript ESM package models multiple named budgets with recursively nested categories. It has no Node.js-only APIs in its shared model or CRUD layer and can be used in modern browsers and Node.js 20.19 or later.
+This TypeScript ESM package models multiple named budgets with recursively nested categories. It has no Node.js-only APIs in its shared model or CRUD layer and can be used in modern browsers and Node.js 20.19 or later. Each amount-bearing leaf has one authoritative amount with an `AmountFrequency` of `monthly` or `yearly`.
 
 A category is either an amount-bearing leaf or an aggregate with children. Aggregate totals are calculated from descendant leaves and are never stored independently:
 
 ```ts
-import { getCategoryTotal, type BudgetAggregate } from './dist/index.js';
+import { AmountFrequency, getCategoryTotal, type BudgetAggregate } from './dist/index.js';
 
 const housing: BudgetAggregate = {
   kind: 'aggregate',
   name: 'Housing',
   children: [
-    { kind: 'leaf', name: 'Rent', amount: 1800 },
+    { kind: 'leaf', name: 'Rent', amount: 1800, frequency: AmountFrequency.Monthly },
     {
       kind: 'aggregate',
       name: 'Utilities',
-      children: [{ kind: 'leaf', name: 'Electricity', amount: 90 }],
+      children: [{ kind: 'leaf', name: 'Electricity', amount: 90, frequency: AmountFrequency.Monthly }],
     },
   ],
 };
 
 const housingTotal = getCategoryTotal(housing); // 1890
+const annualHousingTotal = getCategoryTotal(housing, AmountFrequency.Yearly); // 22680
 ```
+
+`getCategoryTotal` normalizes descendant amounts to the requested frequency before summing. The requested frequency defaults to monthly, and conversions are not rounded; format values for display as needed.
 
 ## Budget scenario comparison
 
-Use `BudgetPlanner` to compare named budget options. `compare()` returns budget names in input order and one row for every category path in the union of those budgets. Each row has an ordered array of category-name path segments and a totals array aligned with the budget names; missing paths have a total of zero. Rows are sorted lexicographically by path segments.
+Use `BudgetPlanner` to compare named budget options. `compare()` returns budget names in input order and one row for every category path in the union of those budgets. Each row has an ordered array of category-name path segments, monthly and yearly total arrays aligned with the budget names, and category metadata aligned with the same budgets. Leaf metadata includes its configured frequency, aggregate metadata identifies derived totals, and missing metadata identifies zero-filled paths. Rows are sorted lexicographically by path segments.
 
 ```ts
-import { BudgetPlanner, type Budget } from './dist/index.js';
+import { AmountFrequency, BudgetPlanner, type Budget } from './dist/index.js';
 
 const current: Budget = {
   name: 'Current',
@@ -44,7 +47,7 @@ const current: Budget = {
     {
       kind: 'aggregate',
       name: 'Housing',
-      children: [{ kind: 'leaf', name: 'Rent', amount: 1500 }],
+      children: [{ kind: 'leaf', name: 'Rent', amount: 1500, frequency: AmountFrequency.Monthly }],
     },
   ],
 };
@@ -55,8 +58,8 @@ const move: Budget = {
       kind: 'aggregate',
       name: 'Housing',
       children: [
-        { kind: 'leaf', name: 'Rent', amount: 1900 },
-        { kind: 'leaf', name: 'Utilities', amount: 100 },
+        { kind: 'leaf', name: 'Rent', amount: 1900, frequency: AmountFrequency.Monthly },
+        { kind: 'leaf', name: 'Utilities', amount: 100, frequency: AmountFrequency.Monthly },
       ],
     },
   ],
@@ -65,11 +68,24 @@ const move: Budget = {
 const comparison = new BudgetPlanner([current, move]).compare();
 // comparison.budgetNames: ['Current', 'Move']
 // comparison.rows includes:
-// { path: ['Housing'], totals: [1500, 2000] }
-// { path: ['Housing', 'Utilities'], totals: [0, 100] }
+// {
+//   path: ['Housing'],
+//   monthlyTotals: [1500, 2000],
+//   yearlyTotals: [18000, 24000],
+//   categoryMetadata: [{ kind: 'aggregate' }, { kind: 'aggregate' }],
+// }
+// {
+//   path: ['Housing', 'Utilities'],
+//   monthlyTotals: [0, 100],
+//   yearlyTotals: [0, 1200],
+//   categoryMetadata: [
+//     { kind: 'missing' },
+//     { kind: 'leaf', frequency: AmountFrequency.Monthly },
+//   ],
+// }
 ```
 
-Category names are matched as path segments, so names containing `/` remain unambiguous. Repeated names are allowed in different branches, but budget names and sibling category names must be unique. `compare()` validates the current budget data on every call and throws `InvalidBudgetPlannerError` when names make an option or category path ambiguous.
+Category names are matched as path segments, so names containing `/` remain unambiguous. Repeated names are allowed in different branches, but budget names and sibling category names must be unique. `compare()` validates the current budget data on every call and throws `InvalidBudgetPlannerError` when names make an option or category path ambiguous. The static showcase compares each budget’s monthly values to the first budget’s monthly values and yearly values to the first budget’s yearly values.
 
 ## Budget CRUD and storage
 
@@ -77,6 +93,7 @@ Create a `BudgetManager` with a storage adapter. Budget names are unique identif
 
 ```ts
 import {
+  AmountFrequency,
   BudgetManager,
   InMemoryBudgetStorage,
   type Budget,
@@ -85,13 +102,13 @@ import {
 const manager = new BudgetManager(new InMemoryBudgetStorage());
 const monthly: Budget = {
   name: 'Monthly',
-  categories: [{ kind: 'leaf', name: 'Housing', amount: 1890 }],
+  categories: [{ kind: 'leaf', name: 'Housing', amount: 1890, frequency: AmountFrequency.Monthly }],
 };
 
 manager.create(monthly);
 const saved = manager.read('Monthly');
 manager.update('Monthly', [
-  { kind: 'leaf', name: 'Food', amount: 600 },
+  { kind: 'leaf', name: 'Food', amount: 600, frequency: AmountFrequency.Monthly },
 ]);
 manager.delete('Monthly');
 ```
@@ -108,6 +125,8 @@ const browserBudgets = new BudgetManager(
 
 The local-storage adapter accepts a `Storage`-compatible object and does not access browser globals when imported. Storage failures, JSON parse errors, and serialization errors are surfaced to the caller. Node.js servers that need durable persistence can provide another implementation of the exported `BudgetStorage` interface.
 
+When reading saved budgets, a leaf with no frequency is normalized to monthly in memory for compatibility with records saved before frequency support. The adapter does not scan or rewrite stored entries; subsequent writes of a read-and-updated budget persist its explicit frequencies. A present frequency other than monthly or yearly is rejected with a `TypeError` rather than interpreted as a supported period.
+
 ## Build and tests
 
 Install dependencies, then compile the ESM output and run the Node.js built-in test suite:
@@ -122,7 +141,7 @@ The tests run against compiled output and cover recursive totals, CRUD behavior,
 
 ## Static Astro showcase
 
-The Astro site in `site/` demonstrates a planner comparison using a React table rendered to static HTML. It has no client-side controls or React hydration. Run the development server or create a production build with:
+The Astro site in `site/` demonstrates a planner comparison using a React table rendered to static HTML. Each budget heading groups Monthly and Yearly columns. For amount-bearing leaves, the configured period uses the baseline comparison colors (red for higher, green for lower, and black for equal), while the derived period is grey; aggregate totals use comparison colors for both periods. Missing category paths appear as zero. The site has no client-side controls or React hydration. Run the development server or create a production build with:
 
 ```sh
 npm run site:dev
@@ -131,7 +150,7 @@ npm run site:build
 
 Both scripts build the TypeScript package first so the site can reuse the public API from `dist/index.js`. The production site is written to `site/dist/`.
 
-The initial three-budget example is editable in `site/src/data/budget-examples.ts` as a typed `BudgetExample`. To add another static page, export another example from that file, then create an explicit Astro page under `site/src/pages/` that compares its budgets and passes the result to the shared page component:
+The initial three-budget example is editable in `site/src/data/budget-examples.ts` as a typed `BudgetExample`. Each leaf stores one amount and an `AmountFrequency.Monthly` or `AmountFrequency.Yearly` value; the planner derives the other period. To add or change a template, edit this data file. To add another static page, export another example from that file, then create an explicit Astro page under `site/src/pages/` that compares its budgets and passes the result to the shared page component:
 
 ```astro
 ---

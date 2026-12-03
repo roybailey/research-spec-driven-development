@@ -9,7 +9,7 @@ import {
 function makeBudget(name, amount) {
   return {
     name,
-    categories: [{ kind: 'leaf', name: 'Essentials', amount }],
+    categories: [{ kind: 'leaf', name: 'Essentials', amount, frequency: 'monthly' }],
   };
 }
 
@@ -42,7 +42,7 @@ test('updates and deletes existing budgets by name', () => {
   const manager = new BudgetManager(new InMemoryBudgetStorage());
   manager.create(makeBudget('Household', 2000));
   const updatedCategories = [
-    { kind: 'leaf', name: 'Essentials', amount: 2400 },
+    { kind: 'leaf', name: 'Essentials', amount: 2400, frequency: 'monthly' },
   ];
 
   assert.equal(manager.update('Household', updatedCategories), true);

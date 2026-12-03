@@ -82,7 +82,7 @@ const { example, comparison } = Astro.props;
 
   .comparison-table {
     width: 100%;
-    min-width: 44rem;
+    min-width: 56rem;
     border-collapse: collapse;
     text-align: left;
   }
@@ -113,6 +113,22 @@ const { example, comparison } = Astro.props;
   .comparison-table td {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+
+  .comparison-value--higher {
+    color: #b42318;
+  }
+
+  .comparison-value--lower {
+    color: #067647;
+  }
+
+  .comparison-value--equal {
+    color: #000;
+  }
+
+  .comparison-value--derived {
+    color: #667085;
   }
 
   @media (max-width: 42rem) {

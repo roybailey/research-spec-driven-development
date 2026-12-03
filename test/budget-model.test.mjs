@@ -1,11 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getCategoryTotal } from '../dist/index.js';
+import { AmountFrequency, getCategoryTotal } from '../dist/index.js';
 
 test('amount-bearing leaves return their amount', () => {
-  const rent = { kind: 'leaf', name: 'Rent', amount: 1250 };
+  const rent = { kind: 'leaf', name: 'Rent', amount: 1250, frequency: AmountFrequency.Monthly };
 
   assert.equal(getCategoryTotal(rent), 1250);
+});
+
+test('category totals normalize monthly and yearly leaf amounts without rounding', () => {
+  const monthly = { kind: 'leaf', name: 'Monthly', amount: 100, frequency: AmountFrequency.Monthly };
+  const yearly = { kind: 'leaf', name: 'Yearly', amount: 100, frequency: AmountFrequency.Yearly };
+
+  assert.equal(getCategoryTotal(monthly, AmountFrequency.Monthly), 100);
+  assert.equal(getCategoryTotal(monthly, AmountFrequency.Yearly), 1200);
+  assert.equal(getCategoryTotal(yearly, AmountFrequency.Yearly), 100);
+  assert.equal(getCategoryTotal(yearly, AmountFrequency.Monthly), 100 / 12);
+});
+
+test('aggregate totals normalize mixed-frequency children to the requested period', () => {
+  const mixed = {
+    kind: 'aggregate',
+    name: 'Mixed',
+    children: [
+      { kind: 'leaf', name: 'Monthly', amount: 100, frequency: AmountFrequency.Monthly },
+      { kind: 'leaf', name: 'Yearly', amount: 1200, frequency: AmountFrequency.Yearly },
+    ],
+  };
+
+  assert.equal(getCategoryTotal(mixed, AmountFrequency.Monthly), 200);
+  assert.equal(getCategoryTotal(mixed, AmountFrequency.Yearly), 2400);
 });
 
 test('aggregate totals include descendant leaves across four levels', () => {
@@ -13,8 +37,8 @@ test('aggregate totals include descendant leaves across four levels', () => {
     kind: 'aggregate',
     name: 'Level 4',
     children: [
-      { kind: 'leaf', name: 'Electricity', amount: 45 },
-      { kind: 'leaf', name: 'Water', amount: 25 },
+      { kind: 'leaf', name: 'Electricity', amount: 45, frequency: AmountFrequency.Monthly },
+      { kind: 'leaf', name: 'Water', amount: 25, frequency: AmountFrequency.Monthly },
     ],
   };
   const levelThree = {

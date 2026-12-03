@@ -1,4 +1,4 @@
-import type { BudgetCategory } from './budget-model.js';
+import { AmountFrequency, type BudgetCategory } from './budget-model.js';
 
 export interface Budget {
   name: string;
@@ -49,7 +49,14 @@ export class LocalStorageBudgetStorage implements BudgetStorage {
       return undefined;
     }
 
-    return JSON.parse(serialized) as Budget;
+    const budget = JSON.parse(serialized) as Budget;
+
+    return {
+      ...budget,
+      categories: budget.categories.map((category) =>
+        normalizeStoredCategory(category, name),
+      ),
+    };
   }
 
   set(budget: Budget): void {
@@ -101,4 +108,32 @@ export class BudgetManager {
   delete(name: string): boolean {
     return this.storage.delete(name);
   }
+}
+
+function normalizeStoredCategory(
+  category: BudgetCategory,
+  budgetName: string,
+): BudgetCategory {
+  if (category.kind === 'leaf') {
+    const frequency = (category as { frequency?: unknown }).frequency;
+
+    if (frequency === undefined) {
+      return { ...category, frequency: AmountFrequency.Monthly };
+    }
+
+    if (frequency !== AmountFrequency.Monthly && frequency !== AmountFrequency.Yearly) {
+      throw new TypeError(
+        `Stored budget "${budgetName}" has unsupported amount frequency "${String(frequency)}".`,
+      );
+    }
+
+    return category;
+  }
+
+  return {
+    ...category,
+    children: category.children.map((child) =>
+      normalizeStoredCategory(child, budgetName),
+    ),
+  };
 }

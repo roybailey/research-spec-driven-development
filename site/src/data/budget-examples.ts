@@ -1,4 +1,4 @@
-import type { Budget } from '../../../dist/index.js';
+import { AmountFrequency, type Budget } from '../../../dist/index.js';
 
 export interface BudgetExample {
   title: string;
@@ -17,14 +17,14 @@ export const initialBudgetExample: BudgetExample = {
           kind: 'aggregate',
           name: 'Housing',
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 1600 },
+            { kind: 'leaf', name: 'Rent', amount: 1600, frequency: AmountFrequency.Monthly },
             {
               kind: 'aggregate',
               name: 'Utilities',
               children: [
-                { kind: 'leaf', name: 'Electricity', amount: 120 },
-                { kind: 'leaf', name: 'Water', amount: 40 },
-                { kind: 'leaf', name: 'Internet', amount: 65 },
+                { kind: 'leaf', name: 'Electricity', amount: 120, frequency: AmountFrequency.Monthly },
+                { kind: 'leaf', name: 'Water', amount: 40, frequency: AmountFrequency.Monthly },
+                { kind: 'leaf', name: 'Internet', amount: 780, frequency: AmountFrequency.Yearly },
               ],
             },
           ],
@@ -33,11 +33,11 @@ export const initialBudgetExample: BudgetExample = {
           kind: 'aggregate',
           name: 'Food',
           children: [
-            { kind: 'leaf', name: 'Groceries', amount: 420 },
-            { kind: 'leaf', name: 'Dining out', amount: 130 },
+            { kind: 'leaf', name: 'Groceries', amount: 420, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Dining out', amount: 130, frequency: AmountFrequency.Monthly },
           ],
         },
-        { kind: 'leaf', name: 'Transport', amount: 120 },
+        { kind: 'leaf', name: 'Transport', amount: 120, frequency: AmountFrequency.Monthly },
       ],
     },
     {
@@ -47,13 +47,13 @@ export const initialBudgetExample: BudgetExample = {
           kind: 'aggregate',
           name: 'Housing',
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 1450 },
+            { kind: 'leaf', name: 'Rent', amount: 1450, frequency: AmountFrequency.Monthly },
             {
               kind: 'aggregate',
               name: 'Utilities',
               children: [
-                { kind: 'leaf', name: 'Electricity', amount: 105 },
-                { kind: 'leaf', name: 'Water', amount: 38 },
+                { kind: 'leaf', name: 'Electricity', amount: 105, frequency: AmountFrequency.Monthly },
+                { kind: 'leaf', name: 'Water', amount: 40, frequency: AmountFrequency.Monthly },
               ],
             },
           ],
@@ -62,11 +62,11 @@ export const initialBudgetExample: BudgetExample = {
           kind: 'aggregate',
           name: 'Food',
           children: [
-            { kind: 'leaf', name: 'Groceries', amount: 380 },
-            { kind: 'leaf', name: 'Dining out', amount: 90 },
+            { kind: 'leaf', name: 'Groceries', amount: 380, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Dining out', amount: 90, frequency: AmountFrequency.Monthly },
           ],
         },
-        { kind: 'leaf', name: 'Transport', amount: 80 },
+        { kind: 'leaf', name: 'Transport', amount: 80, frequency: AmountFrequency.Monthly },
       ],
     },
     {
@@ -76,14 +76,14 @@ export const initialBudgetExample: BudgetExample = {
           kind: 'aggregate',
           name: 'Housing',
           children: [
-            { kind: 'leaf', name: 'Rent', amount: 2100 },
+            { kind: 'leaf', name: 'Rent', amount: 2100, frequency: AmountFrequency.Monthly },
             {
               kind: 'aggregate',
               name: 'Utilities',
               children: [
-                { kind: 'leaf', name: 'Electricity', amount: 130 },
-                { kind: 'leaf', name: 'Water', amount: 50 },
-                { kind: 'leaf', name: 'Internet', amount: 80 },
+                { kind: 'leaf', name: 'Electricity', amount: 130, frequency: AmountFrequency.Monthly },
+                { kind: 'leaf', name: 'Water', amount: 50, frequency: AmountFrequency.Monthly },
+                { kind: 'leaf', name: 'Internet', amount: 80, frequency: AmountFrequency.Monthly },
               ],
             },
           ],
@@ -92,11 +92,11 @@ export const initialBudgetExample: BudgetExample = {
           kind: 'aggregate',
           name: 'Food',
           children: [
-            { kind: 'leaf', name: 'Groceries', amount: 500 },
-            { kind: 'leaf', name: 'Dining out', amount: 160 },
+            { kind: 'leaf', name: 'Groceries', amount: 500, frequency: AmountFrequency.Monthly },
+            { kind: 'leaf', name: 'Dining out', amount: 160, frequency: AmountFrequency.Monthly },
           ],
         },
-        { kind: 'leaf', name: 'Transport', amount: 110 },
+        { kind: 'leaf', name: 'Transport', amount: 110, frequency: AmountFrequency.Monthly },
       ],
     },
   ],

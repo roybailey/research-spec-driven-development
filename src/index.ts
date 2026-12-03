@@ -1,7 +1,11 @@
-export { getCategoryTotal } from './budget-model.js';
+export { AmountFrequency, getCategoryTotal } from './budget-model.js';
 export type { BudgetAggregate, BudgetCategory, BudgetLeaf } from './budget-model.js';
 export { BudgetPlanner, InvalidBudgetPlannerError } from './budget-planner.js';
-export type { BudgetComparison, BudgetComparisonRow } from './budget-planner.js';
+export type {
+  BudgetComparison,
+  BudgetComparisonCategoryMetadata,
+  BudgetComparisonRow,
+} from './budget-planner.js';
 export {
   BudgetManager,
   DuplicateBudgetError,

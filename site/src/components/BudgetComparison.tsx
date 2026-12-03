@@ -1,4 +1,5 @@
-import type { BudgetComparison as BudgetComparisonData } from '../../../dist/index.js';
+import { Fragment } from 'react';
+import { AmountFrequency, type BudgetComparison as BudgetComparisonData } from '../../../dist/index.js';
 
 interface Props {
   comparison: BudgetComparisonData;
@@ -9,21 +10,40 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
   currency: 'USD',
 });
 
+function getComparisonState(total: number, baseline: number): string {
+  if (total === baseline) {
+    return 'equal';
+  }
+
+  return total > baseline ? 'higher' : 'lower';
+}
+
 export default function BudgetComparison({ comparison }: Props) {
   return (
     <div className="comparison-table-wrapper">
       <table className="comparison-table">
-        <caption>Monthly category totals</caption>
+        <caption>Monthly and yearly category totals</caption>
         <thead>
           <tr>
-            <th scope="col">Category</th>
+            <th scope="col" rowSpan={2}>Category</th>
+            {comparison.budgetNames.map((budgetName, index) => (
+              <th key={budgetName} scope="colgroup" colSpan={2}>
+                {budgetName}
+                {index === 0 && <span className="baseline-marker"> (Baseline)</span>}
+              </th>
+            ))}
+          </tr>
+          <tr>
             {comparison.budgetNames.map((budgetName) => (
-              <th key={budgetName} scope="col">{budgetName}</th>
+              <Fragment key={budgetName}>
+                <th scope="col">Monthly</th>
+                <th scope="col">Yearly</th>
+              </Fragment>
             ))}
           </tr>
         </thead>
         <tbody>
-          {comparison.rows.map(({ path, totals }) => (
+          {comparison.rows.map(({ path, monthlyTotals, yearlyTotals, categoryMetadata }) => (
             <tr key={JSON.stringify(path)}>
               <th scope="row" aria-label={path.join(' / ')}>
                 <span
@@ -33,10 +53,31 @@ export default function BudgetComparison({ comparison }: Props) {
                   {path[path.length - 1]}
                 </span>
               </th>
-              {totals.map((total, index) => (
-                <td key={`${comparison.budgetNames[index]}-${total}`}>
-                  {currencyFormatter.format(total)}
-                </td>
+              {comparison.budgetNames.map((budgetName, index) => (
+                <Fragment key={budgetName}>
+                  {[AmountFrequency.Monthly, AmountFrequency.Yearly].map((frequency) => {
+                    const total = frequency === AmountFrequency.Monthly
+                      ? monthlyTotals[index]
+                      : yearlyTotals[index];
+                    const baseline = frequency === AmountFrequency.Monthly
+                      ? monthlyTotals[0]
+                      : yearlyTotals[0];
+                    const metadata = categoryMetadata[index];
+                    const isDerived = metadata.kind === 'leaf' && metadata.frequency !== frequency;
+                    const state = isDerived
+                      ? 'derived'
+                      : getComparisonState(total, baseline);
+
+                    return (
+                      <td
+                        key={`${budgetName}-${frequency}`}
+                        className={`comparison-value comparison-value--${state}`}
+                      >
+                        {currencyFormatter.format(total)}
+                      </td>
+                    );
+                  })}
+                </Fragment>
               ))}
             </tr>
           ))}
