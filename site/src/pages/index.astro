@@ -1,0 +1,26 @@
+---
+import { BudgetPlanner } from '../../../dist/index.js';
+import ExamplePage from '../components/ExamplePage.astro';
+import { initialBudgetExample } from '../data/budget-examples.js';
+
+const comparison = new BudgetPlanner(initialBudgetExample.budgets).compare();
+const expectedBudgetNames = [
+  'Current home',
+  'Lower monthly costs',
+  'Move to a higher-cost area',
+];
+
+if (comparison.budgetNames.join('\0') !== expectedBudgetNames.join('\0')) {
+  throw new Error('The initial example must contain three distinct budget options.');
+}
+
+const internetRow = comparison.rows.find(
+  (row) => row.path.join('\0') === 'Housing\0Utilities\0Internet',
+);
+
+if (internetRow?.totals.join(',') !== '65,0,80') {
+  throw new Error('The initial example comparison must include aligned Internet totals.');
+}
+---
+
+<ExamplePage example={initialBudgetExample} comparison={comparison} />

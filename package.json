@@ -7,11 +7,23 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test"
+    "test": "npm run build && node --test",
+    "site:dev": "npm run build && astro dev --root site",
+    "site:build": "npm run build && astro build --root site"
   },
-  "dependencies": {},
   "devDependencies": {
+    "@astrojs/react": "^4.4.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "astro": "^5.18.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.5.3"
+  },
+  "overrides": {
+    "astro": {
+      "unifont": "0.7.4"
+    }
   },
   "private": true
 }

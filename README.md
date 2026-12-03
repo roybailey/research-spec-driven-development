@@ -119,3 +119,30 @@ npm test
 ```
 
 The tests run against compiled output and cover recursive totals, CRUD behavior, and both storage adapters.
+
+## Static Astro showcase
+
+The Astro site in `site/` demonstrates a planner comparison using a React table rendered to static HTML. It has no client-side controls or React hydration. Run the development server or create a production build with:
+
+```sh
+npm run site:dev
+npm run site:build
+```
+
+Both scripts build the TypeScript package first so the site can reuse the public API from `dist/index.js`. The production site is written to `site/dist/`.
+
+The initial three-budget example is editable in `site/src/data/budget-examples.ts` as a typed `BudgetExample`. To add another static page, export another example from that file, then create an explicit Astro page under `site/src/pages/` that compares its budgets and passes the result to the shared page component:
+
+```astro
+---
+import { BudgetPlanner } from '../../../dist/index.js';
+import ExamplePage from '../components/ExamplePage.astro';
+import { movingBudgetExample } from '../data/budget-examples.js';
+
+const comparison = new BudgetPlanner(movingBudgetExample.budgets).compare();
+---
+
+<ExamplePage example={movingBudgetExample} comparison={comparison} />
+```
+
+For example, saving this as `site/src/pages/moving.astro` generates a static `/moving/` page. `ExamplePage.astro` supplies the shared composition, while `BudgetComparison.tsx` renders the path-indented category totals without hydration.

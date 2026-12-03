@@ -1,0 +1,124 @@
+---
+import type { BudgetComparison } from '../../../dist/index.js';
+import BudgetComparisonView from './BudgetComparison.tsx';
+import type { BudgetExample } from '../data/budget-examples.js';
+
+interface Props {
+  example: BudgetExample;
+  comparison: BudgetComparison;
+}
+
+const { example, comparison } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={example.description} />
+    <title>{example.title}</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p>Budget scenario showcase</p>
+        <h1>{example.title}</h1>
+        <p>{example.description}</p>
+        <p>Comparing {comparison.budgetNames.length} budget options</p>
+      </header>
+      <BudgetComparisonView comparison={comparison} />
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: #f3f5f9;
+    color: #172033;
+    font-family: system-ui, sans-serif;
+  }
+
+  main {
+    width: min(76rem, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 3.5rem 0;
+  }
+
+  header {
+    margin-bottom: 2rem;
+  }
+
+  header > p:first-child {
+    color: #52617a;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 0.5rem 0;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  header > p:last-child {
+    color: #52617a;
+  }
+
+  .comparison-table-wrapper {
+    overflow-x: auto;
+    border: 1px solid #dce2ec;
+    border-radius: 0.75rem;
+    background: #fff;
+    box-shadow: 0 0.75rem 2rem rgb(24 39 75 / 8%);
+  }
+
+  .comparison-table {
+    width: 100%;
+    min-width: 44rem;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .comparison-table caption {
+    padding: 1.25rem 1rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .comparison-table th,
+  .comparison-table td {
+    padding: 0.8rem 1rem;
+    border-top: 1px solid #e8ebf1;
+  }
+
+  .comparison-table thead th {
+    background: #f8f9fc;
+    color: #52617a;
+    font-size: 0.85rem;
+  }
+
+  .comparison-table tbody th {
+    font-weight: 600;
+  }
+
+  .comparison-table td {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 42rem) {
+    main {
+      width: calc(100% - 1rem);
+      padding: 2rem 0;
+    }
+  }
+</style>
