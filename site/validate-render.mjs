@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const html = await readFile(new URL('./dist/index.html', import.meta.url), 'utf8');
 
-test('static showcase renders its planner comparison and tag totals without hydration', () => {
+test('showcase renders initial comparisons and accessible hydrated controls', () => {
   for (const budgetName of [
     'Current home',
     'Lower monthly costs',
@@ -17,34 +17,37 @@ test('static showcase renders its planner comparison and tag totals without hydr
   const getCategoryRow = (path) => rows.find((row) => row.includes(`aria-label="${path}"`));
   const getComparisonStates = (row) =>
     row?.match(/comparison-value--(equal|higher|lower|derived)/g);
-  const houseInternetRow = getCategoryRow('House / Utilities / Internet');
   const housingInternetRow = getCategoryRow('Housing / Utilities / Internet');
 
-  assert.ok(houseInternetRow, 'Missing the House Internet comparison row.');
   assert.ok(housingInternetRow, 'Missing the Housing Internet comparison row.');
-  for (const amount of ['$65.00', '$780.00', '$0.00']) {
-    assert.ok(houseInternetRow.includes(amount), `Missing House Internet amount: ${amount}`);
-  }
-  for (const amount of ['$0.00', '$80.00', '$960.00']) {
+  for (const amount of ['$65.00', '$780.00', '$0.00', '$80.00', '$960.00']) {
     assert.ok(housingInternetRow.includes(amount), `Missing Housing Internet amount: ${amount}`);
   }
 
-  assert.deepEqual(getComparisonStates(houseInternetRow), [
+  assert.deepEqual(getComparisonStates(housingInternetRow), [
     'comparison-value--derived',
     'comparison-value--equal',
     'comparison-value--lower',
     'comparison-value--lower',
-    'comparison-value--lower',
-    'comparison-value--lower',
-  ]);
-  assert.deepEqual(getComparisonStates(housingInternetRow), [
-    'comparison-value--equal',
-    'comparison-value--equal',
-    'comparison-value--equal',
-    'comparison-value--equal',
     'comparison-value--higher',
     'comparison-value--derived',
   ]);
+
+  const rentRow = getCategoryRow('Housing / Rent');
+  assert.ok(rentRow, 'Missing the Housing Rent comparison row.');
+  const rentControls = [...rentRow.matchAll(/aria-label="Enable Housing \/ Rent in ([^"]+)"/g)];
+  assert.deepEqual(rentControls.map(([, budgetName]) => budgetName), [
+    'Current home',
+    'Lower monthly costs',
+    'Move to a higher-cost area',
+  ]);
+  assert.equal((rentRow.match(/class="category-tag"/g) ?? []).length, 3);
+  assert.equal((rentRow.match(/type="checkbox"/g) ?? []).length, 3);
+  assert.equal((rentRow.match(/checked=""/g) ?? []).length, 3);
+
+  const internetControlsRow = getCategoryRow('Housing / Utilities / Internet');
+  assert.ok(internetControlsRow, 'Missing the Housing Internet category controls.');
+  assert.equal((internetControlsRow.match(/type="checkbox"/g) ?? []).length, 2);
 
   const tagLegend = html.split('<section class="tag-legend"')[1]?.split('</section>')[0];
   assert.ok(tagLegend, 'Missing the tag totals legend.');
@@ -64,5 +67,7 @@ test('static showcase renders its planner comparison and tag totals without hydr
     assert.ok(html.includes(color), `Missing comparison style color: ${color}`);
   }
 
-  assert.doesNotMatch(html, /<script\b|astro-island|<button\b|<input\b/i);
+  assert.match(html, /<astro-island\b/i, 'React comparison should hydrate in the browser.');
+  assert.match(html, /<script\b/i, 'Hydration bundle should be included.');
+  assert.doesNotMatch(html, /<button\b/i, 'Showcase controls should remain checkboxes.');
 });

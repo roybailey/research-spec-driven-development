@@ -9,6 +9,10 @@ context: |
   Write all artifacts in English
   Tech stack: TypeScript, Node.js (>=20.19.0), ESM modules, Astro, React
   Package manager: npm
+  Create OpenSpec changes and their planning artifacts under this repository's
+  openspec/changes/<change-name>/ directory using the normal repository-root CLI
+  workflow. Never store or copy plans or change artifacts in private, temporary,
+  or external directories.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
@@ -17,7 +21,7 @@ rules:
   proposal:
     - Keep proposals under 500 words
     - Always state what is out of scope
-    - Always use the openspec/changes folder
+    - Keep the proposal and all related change artifacts in the CLI-created directory under openspec/changes/<change-name>/
   tasks:
     - Break tasks into chunks of max 2 hours
 

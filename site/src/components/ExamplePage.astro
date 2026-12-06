@@ -27,7 +27,7 @@ const { example, comparison } = Astro.props;
         <p>{example.description}</p>
         <p>Comparing {comparison.budgetNames.length} budget options</p>
       </header>
-      <BudgetComparisonView comparison={comparison} />
+      <BudgetComparisonView budgets={example.budgets} comparison={comparison} client:load />
       <slot />
     </main>
   </body>
@@ -122,6 +122,43 @@ const { example, comparison } = Astro.props;
   .comparison-table td {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+
+  .category-details {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    color: #52617a;
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  .category-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+  }
+
+  .category-toggle input {
+    accent-color: #3157a4;
+  }
+
+  .category-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .category-tag {
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    background: #edf1f8;
+    color: #34415b;
   }
 
   .comparison-value--higher {

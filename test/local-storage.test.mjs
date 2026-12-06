@@ -41,8 +41,14 @@ test('persists namespaced budgets across adapter instances', () => {
   firstManager.create(travel);
 
   const secondManager = new BudgetManager(new LocalStorageBudgetStorage(storage));
-  assert.deepEqual(secondManager.read('Household'), household);
-  assert.deepEqual(secondManager.read('Travel'), travel);
+  assert.deepEqual(secondManager.read('Household'), {
+    ...household,
+    categories: household.categories.map((category) => ({ ...category, enabled: true })),
+  });
+  assert.deepEqual(secondManager.read('Travel'), {
+    ...travel,
+    categories: travel.categories.map((category) => ({ ...category, enabled: true })),
+  });
   assert.equal(
     storage.getItem('budget-management:Household'),
     JSON.stringify(household),
@@ -68,6 +74,8 @@ test('reads legacy leaves as monthly amounts without rewriting stored data', () 
 
   const budget = adapter.get('Legacy');
 
+  assert.equal(budget.categories[0].enabled, true);
+  assert.equal(budget.categories[0].children[0].enabled, true);
   assert.equal(budget.categories[0].children[0].frequency, AmountFrequency.Monthly);
   assert.deepEqual(budget.categories[0].tags, []);
   assert.deepEqual(budget.categories[0].children[0].tags, []);
@@ -76,6 +84,40 @@ test('reads legacy leaves as monthly amounts without rewriting stored data', () 
     14400,
   );
   assert.equal(storage.getItem(key), serializedLegacyBudget);
+});
+
+test('preserves explicit disabled values through local-storage read and update', () => {
+  const storage = new MemoryStorage();
+  const storedBudget = {
+    name: 'Enabled states',
+    categories: [
+      {
+        kind: 'aggregate',
+        name: 'Housing',
+        enabled: false,
+        children: [
+          { kind: 'leaf', name: 'Rent', amount: 1200, frequency: 'monthly', enabled: false },
+          { kind: 'leaf', name: 'Utilities', amount: 100, frequency: 'monthly' },
+        ],
+      },
+    ],
+  };
+  const key = 'budget-management:Enabled states';
+  const serializedBudget = JSON.stringify(storedBudget);
+  storage.setItem(key, serializedBudget);
+  const manager = new BudgetManager(new LocalStorageBudgetStorage(storage));
+  const loadedBudget = manager.read('Enabled states');
+
+  assert.equal(loadedBudget.categories[0].enabled, false);
+  assert.equal(loadedBudget.categories[0].children[0].enabled, false);
+  assert.equal(loadedBudget.categories[0].children[1].enabled, true);
+  assert.equal(storage.getItem(key), serializedBudget);
+
+  assert.equal(manager.update('Enabled states', loadedBudget.categories), true);
+  const savedBudget = JSON.parse(storage.getItem(key));
+  assert.equal(savedBudget.categories[0].enabled, false);
+  assert.equal(savedBudget.categories[0].children[0].enabled, false);
+  assert.equal(savedBudget.categories[0].children[1].enabled, true);
 });
 
 test('preserves stored category tags and defaults omitted tags recursively', () => {

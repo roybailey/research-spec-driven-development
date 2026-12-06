@@ -6,8 +6,13 @@ import {
 import type { Budget } from './budget-store.js';
 
 export type BudgetComparisonCategoryMetadata =
-  | { kind: 'leaf'; frequency: AmountFrequency }
-  | { kind: 'aggregate' }
+  | {
+      kind: 'leaf';
+      frequency: AmountFrequency;
+      enabled: boolean;
+      tags: readonly string[];
+    }
+  | { kind: 'aggregate'; enabled: boolean; tags: readonly string[] }
   | { kind: 'missing' };
 
 export interface BudgetComparisonRow {
@@ -71,6 +76,7 @@ export class BudgetPlanner {
         [],
         categoryTotals,
         new Set(),
+        true,
         tagTotals,
       );
       return { categoryTotals, tagTotals };
@@ -169,6 +175,7 @@ function collectCategoryTotals(
   parentPath: readonly string[],
   totals: Map<string, CategoryTotal>,
   ancestorTags: ReadonlySet<string>,
+  ancestorsEnabled: boolean,
   tagTotals: Map<string, PeriodTotals>,
 ): PeriodTotals {
   let monthlyTotal = 0;
@@ -176,6 +183,7 @@ function collectCategoryTotals(
 
   for (const category of categories) {
     const path = [...parentPath, category.name];
+    const enabled = ancestorsEnabled && category.enabled !== false;
     const categoryTags = new Set(category.tags ?? []);
     const descendantTags = new Set(ancestorTags);
 
@@ -188,20 +196,34 @@ function collectCategoryTotals(
     let categoryMetadata: BudgetComparisonCategoryMetadata;
 
     if (category.kind === 'leaf') {
-      categoryMonthlyTotal = getCategoryTotal(category, AmountFrequency.Monthly);
-      categoryYearlyTotal = getCategoryTotal(category, AmountFrequency.Yearly);
-      categoryMetadata = { kind: 'leaf', frequency: category.frequency };
+      categoryMonthlyTotal = enabled
+        ? getCategoryTotal(category, AmountFrequency.Monthly)
+        : 0;
+      categoryYearlyTotal = enabled
+        ? getCategoryTotal(category, AmountFrequency.Yearly)
+        : 0;
+      categoryMetadata = {
+        kind: 'leaf',
+        frequency: category.frequency,
+        enabled: category.enabled !== false,
+        tags: [...(category.tags ?? [])],
+      };
     } else {
       const aggregateTotals = collectCategoryTotals(
         category.children,
         path,
         totals,
         descendantTags,
+        enabled,
         tagTotals,
       );
       categoryMonthlyTotal = aggregateTotals.monthlyTotal;
       categoryYearlyTotal = aggregateTotals.yearlyTotal;
-      categoryMetadata = { kind: 'aggregate' };
+      categoryMetadata = {
+        kind: 'aggregate',
+        enabled: category.enabled !== false,
+        tags: [...(category.tags ?? [])],
+      };
     }
 
     totals.set(JSON.stringify(path), {

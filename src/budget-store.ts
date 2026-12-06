@@ -121,6 +121,7 @@ function normalizeStoredCategory(
       return {
         ...category,
         frequency: AmountFrequency.Monthly,
+        enabled: category.enabled ?? true,
         tags: category.tags ?? [],
       };
     }
@@ -131,11 +132,16 @@ function normalizeStoredCategory(
       );
     }
 
-    return { ...category, tags: category.tags ?? [] };
+    return {
+      ...category,
+      enabled: category.enabled ?? true,
+      tags: category.tags ?? [],
+    };
   }
 
   return {
     ...category,
+    enabled: category.enabled ?? true,
     tags: category.tags ?? [],
     children: category.children.map((child) =>
       normalizeStoredCategory(child, budgetName),

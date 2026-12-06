@@ -82,3 +82,52 @@ test('aggregate totals include descendant leaves across four levels', () => {
   assert.equal(getCategoryTotal(levelTwo), 70);
   assert.equal(getCategoryTotal(levelOne), 70);
 });
+
+test('disabled leaves contribute zero in both normalized periods', () => {
+  const disabled = {
+    kind: 'leaf',
+    name: 'Annual insurance',
+    amount: 1200,
+    frequency: AmountFrequency.Yearly,
+    enabled: false,
+  };
+
+  assert.equal(getCategoryTotal(disabled, AmountFrequency.Monthly), 0);
+  assert.equal(getCategoryTotal(disabled, AmountFrequency.Yearly), 0);
+});
+
+test('disabled aggregates gate descendants without changing their own enabled state', () => {
+  const disabledLeaf = {
+    kind: 'leaf',
+    name: 'Water',
+    amount: 25,
+    frequency: AmountFrequency.Monthly,
+    enabled: false,
+  };
+  const enabledLeaf = {
+    kind: 'leaf',
+    name: 'Electricity',
+    amount: 45,
+    frequency: AmountFrequency.Monthly,
+  };
+  const nestedAggregate = {
+    kind: 'aggregate',
+    name: 'Utilities',
+    children: [enabledLeaf, disabledLeaf],
+  };
+  const disabledAggregate = {
+    kind: 'aggregate',
+    name: 'Housing',
+    enabled: false,
+    children: [nestedAggregate],
+  };
+
+  assert.equal(getCategoryTotal(disabledAggregate), 0);
+  assert.equal(getCategoryTotal(disabledAggregate, AmountFrequency.Yearly), 0);
+  assert.equal(getCategoryTotal(nestedAggregate), 45);
+  assert.equal(getCategoryTotal(disabledLeaf), 0);
+
+  const reEnabledAggregate = { ...disabledAggregate, enabled: true };
+  assert.equal(getCategoryTotal(reEnabledAggregate), 45);
+  assert.equal(disabledLeaf.enabled, false);
+});

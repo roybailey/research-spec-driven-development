@@ -1,7 +1,16 @@
-import { Fragment } from 'react';
-import { AmountFrequency, type BudgetComparison as BudgetComparisonData } from '../../../dist/index.js';
+import { Fragment, useState } from 'react';
+import {
+  AmountFrequency,
+  type Budget,
+  type BudgetComparison as BudgetComparisonData,
+} from '../../../dist/index.js';
+import {
+  getComparisonState,
+  updateBudgetComparison,
+} from './budget-state.mjs';
 
 interface Props {
+  budgets: readonly Budget[];
   comparison: BudgetComparisonData;
 }
 
@@ -10,15 +19,19 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
   currency: 'USD',
 });
 
-function getComparisonState(total: number, baseline: number): string {
-  if (total === baseline) {
-    return 'equal';
-  }
+export default function BudgetComparison({ budgets, comparison: initialComparison }: Props) {
+  const [comparisonState, setComparisonState] = useState(() => ({
+    budgets,
+    comparison: initialComparison,
+  }));
+  const { comparison } = comparisonState;
 
-  return total > baseline ? 'higher' : 'lower';
-}
+  const handleEnabledChange = (budgetIndex: number, path: readonly string[], enabled: boolean) => {
+    setComparisonState((current) =>
+      updateBudgetComparison(current.budgets, budgetIndex, path, enabled),
+    );
+  };
 
-export default function BudgetComparison({ comparison }: Props) {
   return (
     <div className="comparison-view">
       <div className="comparison-table-wrapper">
@@ -68,13 +81,41 @@ export default function BudgetComparison({ comparison }: Props) {
                       const state = isDerived
                         ? 'derived'
                         : getComparisonState(total, baseline);
+                      const hasCategory = metadata.kind !== 'missing';
 
                       return (
                         <td
                           key={`${budgetName}-${frequency}`}
                           className={`comparison-value comparison-value--${state}`}
                         >
-                          {currencyFormatter.format(total)}
+                          <span>{currencyFormatter.format(total)}</span>
+                          {frequency === AmountFrequency.Monthly && hasCategory && (
+                            <div className="category-details">
+                              <label className="category-toggle">
+                                <input
+                                  type="checkbox"
+                                  checked={metadata.enabled}
+                                  aria-label={`Enable ${path.join(' / ')} in ${budgetName}`}
+                                  onChange={(event) =>
+                                    handleEnabledChange(index, path, event.currentTarget.checked)
+                                  }
+                                />
+                                <span>Enabled</span>
+                              </label>
+                              {metadata.tags.length > 0 && (
+                                <span
+                                  className="category-tags"
+                                  aria-label={`Tags for ${path.join(' / ')} in ${budgetName}`}
+                                >
+                                  {metadata.tags.map((tag, tagIndex) => (
+                                    <span className="category-tag" key={`${tag}-${tagIndex}`}>
+                                      {tag}
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </td>
                       );
                     })}

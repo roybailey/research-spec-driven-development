@@ -2,6 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BudgetPlanner } from '../dist/index.js';
 
+function presentMetadata(metadata) {
+  return {
+    ...metadata,
+    enabled: metadata.enabled ?? true,
+    tags: metadata.tags ?? [],
+  };
+}
+
 test('comparison includes amount-bearing leaf totals', () => {
   const planner = new BudgetPlanner([
     {
@@ -17,7 +25,7 @@ test('comparison includes amount-bearing leaf totals', () => {
       path: ['Food'],
       monthlyTotals: [500],
       yearlyTotals: [6000],
-      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+      categoryMetadata: [presentMetadata({ kind: 'leaf', frequency: 'monthly' })],
     }],
   });
 });
@@ -63,7 +71,10 @@ test('comparison returns normalized branch-aware tag totals aligned with budget 
     path: ['Food'],
     monthlyTotals: [0, 300],
     yearlyTotals: [0, 3600],
-    categoryMetadata: [{ kind: 'missing' }, { kind: 'leaf', frequency: 'monthly' }],
+    categoryMetadata: [
+      { kind: 'missing' },
+      presentMetadata({ kind: 'leaf', frequency: 'monthly' }),
+    ],
   });
   assert.deepEqual(categories[0].tags, ['core', 'core', 'needs']);
 });
@@ -96,8 +107,8 @@ test('comparison includes both periods and per-budget category metadata', () => 
     monthlyTotals: [200, 150],
     yearlyTotals: [2400, 1800],
     categoryMetadata: [
-      { kind: 'aggregate' },
-      { kind: 'leaf', frequency: 'yearly' },
+      presentMetadata({ kind: 'aggregate' }),
+      presentMetadata({ kind: 'leaf', frequency: 'yearly' }),
     ],
   });
 
@@ -106,7 +117,7 @@ test('comparison includes both periods and per-budget category metadata', () => 
     monthlyTotals: [100, 0],
     yearlyTotals: [1200, 0],
     categoryMetadata: [
-      { kind: 'leaf', frequency: 'monthly' },
+      presentMetadata({ kind: 'leaf', frequency: 'monthly' }),
       { kind: 'missing' },
     ],
   });
@@ -148,25 +159,25 @@ test('comparison records category totals through four nested levels', () => {
         path: ['Housing'],
         monthlyTotals: [75],
         yearlyTotals: [900],
-        categoryMetadata: [{ kind: 'aggregate' }],
+        categoryMetadata: [presentMetadata({ kind: 'aggregate' })],
       },
       {
         path: ['Housing', 'Utilities'],
         monthlyTotals: [75],
         yearlyTotals: [900],
-        categoryMetadata: [{ kind: 'aggregate' }],
+        categoryMetadata: [presentMetadata({ kind: 'aggregate' })],
       },
       {
         path: ['Housing', 'Utilities', 'Electricity'],
         monthlyTotals: [75],
         yearlyTotals: [900],
-        categoryMetadata: [{ kind: 'aggregate' }],
+        categoryMetadata: [presentMetadata({ kind: 'aggregate' })],
       },
       {
         path: ['Housing', 'Utilities', 'Electricity', 'Grid fee'],
         monthlyTotals: [75],
         yearlyTotals: [900],
-        categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+        categoryMetadata: [presentMetadata({ kind: 'leaf', frequency: 'monthly' })],
       },
     ],
   });
@@ -210,7 +221,7 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
         monthlyTotals: [400, 0],
         yearlyTotals: [4800, 0],
         categoryMetadata: [
-          { kind: 'leaf', frequency: 'monthly' },
+          presentMetadata({ kind: 'leaf', frequency: 'monthly' }),
           { kind: 'missing' },
         ],
       },
@@ -218,15 +229,18 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
         path: ['Housing'],
         monthlyTotals: [2100, 1500],
         yearlyTotals: [25200, 18000],
-        categoryMetadata: [{ kind: 'aggregate' }, { kind: 'aggregate' }],
+        categoryMetadata: [
+          presentMetadata({ kind: 'aggregate' }),
+          presentMetadata({ kind: 'aggregate' }),
+        ],
       },
       {
         path: ['Housing', 'Rent'],
         monthlyTotals: [2000, 1500],
         yearlyTotals: [24000, 18000],
         categoryMetadata: [
-          { kind: 'leaf', frequency: 'monthly' },
-          { kind: 'leaf', frequency: 'monthly' },
+          presentMetadata({ kind: 'leaf', frequency: 'monthly' }),
+          presentMetadata({ kind: 'leaf', frequency: 'monthly' }),
         ],
       },
       {
@@ -234,7 +248,7 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
         monthlyTotals: [100, 0],
         yearlyTotals: [1200, 0],
         categoryMetadata: [
-          { kind: 'leaf', frequency: 'monthly' },
+          presentMetadata({ kind: 'leaf', frequency: 'monthly' }),
           { kind: 'missing' },
         ],
       },
@@ -244,7 +258,7 @@ test('comparison aligns paths, fills missing totals with zero, and preserves bud
         yearlyTotals: [0, 960],
         categoryMetadata: [
           { kind: 'missing' },
-          { kind: 'leaf', frequency: 'monthly' },
+          presentMetadata({ kind: 'leaf', frequency: 'monthly' }),
         ],
       },
     ],
@@ -275,25 +289,25 @@ test('comparison keeps same-named categories in separate branches distinct', () 
       path: ['Car'],
       monthlyTotals: [250],
       yearlyTotals: [3000],
-      categoryMetadata: [{ kind: 'aggregate' }],
+      categoryMetadata: [presentMetadata({ kind: 'aggregate' })],
     },
     {
       path: ['Car', 'Rent'],
       monthlyTotals: [250],
       yearlyTotals: [3000],
-      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+      categoryMetadata: [presentMetadata({ kind: 'leaf', frequency: 'monthly' })],
     },
     {
       path: ['Home'],
       monthlyTotals: [1500],
       yearlyTotals: [18000],
-      categoryMetadata: [{ kind: 'aggregate' }],
+      categoryMetadata: [presentMetadata({ kind: 'aggregate' })],
     },
     {
       path: ['Home', 'Rent'],
       monthlyTotals: [1500],
       yearlyTotals: [18000],
-      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+      categoryMetadata: [presentMetadata({ kind: 'leaf', frequency: 'monthly' })],
     },
   ]);
 });
@@ -322,25 +336,25 @@ test('comparison preserves separator characters inside structured path segments'
       path: ['A'],
       monthlyTotals: [2],
       yearlyTotals: [24],
-      categoryMetadata: [{ kind: 'aggregate' }],
+      categoryMetadata: [presentMetadata({ kind: 'aggregate' })],
     },
     {
       path: ['A', 'B/C'],
       monthlyTotals: [2],
       yearlyTotals: [24],
-      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+      categoryMetadata: [presentMetadata({ kind: 'leaf', frequency: 'monthly' })],
     },
     {
       path: ['A/B'],
       monthlyTotals: [1],
       yearlyTotals: [12],
-      categoryMetadata: [{ kind: 'aggregate' }],
+      categoryMetadata: [presentMetadata({ kind: 'aggregate' })],
     },
     {
       path: ['A/B', 'C'],
       monthlyTotals: [1],
       yearlyTotals: [12],
-      categoryMetadata: [{ kind: 'leaf', frequency: 'monthly' }],
+      categoryMetadata: [presentMetadata({ kind: 'leaf', frequency: 'monthly' })],
     },
   ]);
 });
@@ -394,4 +408,135 @@ test('comparison detects ambiguous category names added after construction', () 
   assert.throws(() => planner.compare(), {
     name: 'InvalidBudgetPlannerError',
   });
+});
+
+test('disabled ancestors retain zeroed rows and node-local metadata', () => {
+  const planner = new BudgetPlanner([
+    {
+      name: 'Current',
+      categories: [
+        {
+          kind: 'aggregate',
+          name: 'Housing',
+          enabled: false,
+          tags: ['fixed'],
+          children: [
+            {
+              kind: 'aggregate',
+              name: 'Utilities',
+              tags: ['home'],
+              children: [
+                {
+                  kind: 'leaf',
+                  name: 'Electricity',
+                  amount: 80,
+                  frequency: 'monthly',
+                  tags: ['energy'],
+                },
+                {
+                  kind: 'leaf',
+                  name: 'Water',
+                  amount: 40,
+                  frequency: 'monthly',
+                  enabled: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+
+  assert.deepEqual(planner.compare().rows, [
+    {
+      path: ['Housing'],
+      monthlyTotals: [0],
+      yearlyTotals: [0],
+      categoryMetadata: [{ kind: 'aggregate', enabled: false, tags: ['fixed'] }],
+    },
+    {
+      path: ['Housing', 'Utilities'],
+      monthlyTotals: [0],
+      yearlyTotals: [0],
+      categoryMetadata: [{ kind: 'aggregate', enabled: true, tags: ['home'] }],
+    },
+    {
+      path: ['Housing', 'Utilities', 'Electricity'],
+      monthlyTotals: [0],
+      yearlyTotals: [0],
+      categoryMetadata: [{
+        kind: 'leaf',
+        frequency: 'monthly',
+        enabled: true,
+        tags: ['energy'],
+      }],
+    },
+    {
+      path: ['Housing', 'Utilities', 'Water'],
+      monthlyTotals: [0],
+      yearlyTotals: [0],
+      categoryMetadata: [{
+        kind: 'leaf',
+        frequency: 'monthly',
+        enabled: false,
+        tags: [],
+      }],
+    },
+  ]);
+});
+
+test('tag totals include only enabled contributions and retain disabled-only names', () => {
+  const planner = new BudgetPlanner([
+    {
+      name: 'Current',
+      categories: [
+        {
+          kind: 'aggregate',
+          name: 'Housing',
+          enabled: false,
+          tags: ['housing', 'shared'],
+          children: [
+            {
+              kind: 'leaf',
+              name: 'Rent',
+              amount: 1200,
+              frequency: 'yearly',
+              tags: ['housing', 'annual'],
+            },
+          ],
+        },
+        {
+          kind: 'aggregate',
+          name: 'Transport',
+          tags: ['shared'],
+          children: [
+            {
+              kind: 'leaf',
+              name: 'Transit',
+              amount: 40,
+              frequency: 'monthly',
+              tags: ['shared', 'monthly'],
+            },
+            {
+              kind: 'leaf',
+              name: 'Fuel',
+              amount: 600,
+              frequency: 'yearly',
+              tags: ['shared', 'annual'],
+            },
+          ],
+        },
+        { kind: 'leaf', name: 'Food', amount: 200, frequency: 'monthly', tags: ['shared'] },
+      ],
+    },
+    { name: 'No expenses', categories: [] },
+  ]);
+
+  assert.deepEqual(planner.compare().tagTotals, [
+    { tag: 'annual', monthlyTotals: [50, 0], yearlyTotals: [600, 0] },
+    { tag: 'housing', monthlyTotals: [0, 0], yearlyTotals: [0, 0] },
+    { tag: 'monthly', monthlyTotals: [40, 0], yearlyTotals: [480, 0] },
+    { tag: 'shared', monthlyTotals: [290, 0], yearlyTotals: [3480, 0] },
+  ]);
 });
